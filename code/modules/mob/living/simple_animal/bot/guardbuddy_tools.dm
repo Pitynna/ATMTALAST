@@ -188,7 +188,7 @@
 
 /obj/item/guardbuddy_bulletbuddy
 	name = "BulletBuddy fabrication kit"
-	desc = "An upgrade that spends battery charge to make rubber rounds for a mounted Taurus."
+	desc = "An upgrade that spends battery charge to make rubber rounds for a mounted Enforcer."
 	icon = 'icons/obj/guardbuddy/parts.dmi'
 	icon_state = "misc_upgrade"
 	item_state = "electronic"
@@ -196,7 +196,7 @@
 
 /obj/item/guardbuddy_module/weapon
 	name = "Guardbuddy weapon mount"
-	desc = "An empty manipulator adapter for a standard disabler or R45 Taurus revolver."
+	desc = "An empty manipulator adapter for a standard disabler or DCA-P9 Enforcer pistol."
 	icon_state = "tool_generic"
 	use_range = 6
 	security_tool = TRUE
@@ -212,7 +212,7 @@
 			fabricator = item
 		return ATTACK_CHAIN_BLOCKED_ALL
 	if(isgun(item))
-		if(!weapon && (item.type == /obj/item/gun/energy/disabler || item.type == /obj/item/gun/projectile/revolver/taurus) && user.drop_transfer_item_to_loc(item, src))
+		if(!weapon && (item.type == /obj/item/gun/energy/disabler || item.type == /obj/item/gun/projectile/automatic/pistol/enforcer) && user.drop_transfer_item_to_loc(item, src))
 			weapon = item
 		else
 			to_chat(user, span_warning("The mount needs an empty slot and a compatible gun."))
@@ -250,16 +250,17 @@
 	return !!weapon.fast_fire(target, bot)
 
 /obj/item/guardbuddy_module/weapon/proc/fabricate(mob/living/simple_animal/bot/guardbuddy/bot)
-	var/obj/item/gun/projectile/revolver/taurus/revolver = weapon
-	if(!fabricator || !istype(revolver) || QDELETED(revolver.magazine) || !COOLDOWN_FINISHED(src, ammo_cycle) || !bot.cell || bot.cell.charge < 25)
+	var/obj/item/gun/projectile/automatic/pistol/enforcer/pistol = weapon
+	if(!fabricator || !istype(pistol) || QDELETED(pistol.magazine) || !COOLDOWN_FINISHED(src, ammo_cycle) || !bot.cell || bot.cell.charge < 25)
 		return FALSE
-	if(revolver.get_ammo(FALSE, FALSE) >= revolver.magazine.max_ammo)
+	if(pistol.get_ammo() >= pistol.magazine.max_ammo)
 		return FALSE
-	var/obj/item/ammo_casing/c45colt/rubber/round = new(src)
-	if(!revolver.magazine.give_round(round, replace_spent = TRUE))
+	var/obj/item/ammo_casing/rubber9mm/round = new(src)
+	if(!pistol.magazine.give_round(round, count_chambered = TRUE))
 		qdel(round)
 		return FALSE
 	bot.cell.use(25)
-	revolver.chamber_round()
+	pistol.chamber_round()
+	pistol.update_icon()
 	COOLDOWN_START(src, ammo_cycle, 10 SECONDS)
 	return TRUE

@@ -55,7 +55,7 @@
 	var/obj/item/bedsheet/costume
 	var/tour_index = 1
 	var/tour_next_stop_at = 0
-	var/static/list/tour_beacons = list("Fore Robotics West", "Fore Robotics East", "U10")
+	var/static/list/tour_beacons = list("Fore Robotics West", "Fore Robotics East", "U7")
 	var/static/list/tour_lines = list(
 		"Welcome to Ulthor. This is the Robotics reception. The engineers in there can print you a companion like me.",
 		"Through the doors is the Science break room, with Research and Development beside it.",
@@ -126,17 +126,18 @@
 	bot_reset()
 	activity = new_activity
 	activity_target = target ? WEAKREF(target) : null
-	activity_deadline = world.time + 120 SECONDS
+	activity_deadline = world.time + (new_activity == "rumpus" ? 180 SECONDS : 120 SECONDS)
 	update_icon()
 	return TRUE
 
 /mob/living/simple_animal/bot/guardbuddy/proc/invite_to_break()
 	if(!can_start_activity())
 		return FALSE
-	var/turf/bar_stop = beacon_turf("U10")
-	if(!bar_stop || bar_stop.is_blocked_turf(source_atom = src))
-		bar_stop = beacon_turf("U7")
-	if(!bar_stop || bar_stop.is_blocked_turf(source_atom = src))
+	var/turf/meeting_point = beacon_turf("U7")
+	var/turf/bar_stop = meeting_point
+	if(meeting_point && meeting_point.is_blocked_turf(source_atom = src))
+		bar_stop = get_step(meeting_point, EAST)
+	if(!bar_stop || get_area(bar_stop) != get_area(meeting_point) || bar_stop.is_blocked_turf(source_atom = src))
 		stop_reason = "No free meeting point in the bar."
 		return FALSE
 	if(!start_activity("rumpus"))
