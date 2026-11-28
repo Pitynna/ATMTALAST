@@ -117,20 +117,28 @@
 	if(program != "purge" && !istype(module, /obj/item/guardbuddy_module/flash) && !istype(module, /obj/item/guardbuddy_module/taser))
 		return
 	var/mob/living/carbon/suspect = threat
-	if(Adjacent(threat) && istype(suspect) && !suspect.handcuffed && suspect.IsWeakened() && suspect.has_organ_for_slot(ITEM_SLOT_HANDCUFFED))
-		mode = BOT_ARREST
-		set_path(null)
-		playsound(src, 'sound/weapons/cablecuff.ogg', 30, TRUE)
-		suspect.visible_message(span_warning("[src] begins fastening restraints around [suspect]."))
-		addtimer(CALLBACK(src, PROC_REF(finish_arrest), WEAKREF(suspect), navigation_revision), 3 SECONDS)
+	if(begin_arrest(suspect))
 		return
 	if(get_dist(src, threat) <= module.use_range)
 		set_path(null)
 		navigation_pending = FALSE
 		navigation_revision++
-		use_module(threat)
+		if(use_module(threat))
+			begin_arrest(suspect)
 	else
 		navigate_to(get_turf(threat), "Could not approach the security target.", 1)
+
+/mob/living/simple_animal/bot/guardbuddy/proc/begin_arrest(mob/living/carbon/suspect)
+	if(!istype(suspect) || !Adjacent(suspect) || suspect.handcuffed || !suspect.IsWeakened() || !suspect.has_organ_for_slot(ITEM_SLOT_HANDCUFFED))
+		return FALSE
+	mode = BOT_ARREST
+	set_path(null)
+	navigation_pending = FALSE
+	var/revision = ++navigation_revision
+	playsound(src, 'sound/weapons/cablecuff.ogg', 30, TRUE)
+	suspect.visible_message(span_warning("[src] begins fastening restraints around [suspect]."))
+	addtimer(CALLBACK(src, PROC_REF(finish_arrest), WEAKREF(suspect), revision), 3 SECONDS)
+	return TRUE
 
 /mob/living/simple_animal/bot/guardbuddy/proc/finish_arrest(datum/weakref/suspect_ref, revision)
 	if(!on || mode != BOT_ARREST || navigation_revision != revision)

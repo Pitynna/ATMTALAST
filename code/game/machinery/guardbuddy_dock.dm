@@ -117,6 +117,7 @@
 		"order_zone" = (docked || has_link) && assigned.guard_post ? get_area_name(assigned.guard_post) : null,
 		"last_threat" = docked || has_link ? assigned.last_threat : null,
 		"threat_age" = (docked || has_link) && assigned.last_threat ? round((world.time - assigned.last_threat_time) / (1 SECONDS)) : null,
+		"available_activity" = (docked || has_link) && assigned.can_start_activity() && !assigned.is_security_assignment(),
 		"mixture" = (docked || has_link) && istype(reagent_module) ? reagent_module.mixture_description() : null,
 		"tool_error" = docked || has_link ? assigned.tool_module?.tool_error : null,
 	)
@@ -128,6 +129,8 @@
 		return "Docked"
 	if(!assigned.on)
 		return "Powered down"
+	if(assigned.activity)
+		return assigned.activity_label()
 	switch(assigned.mode)
 		if(BOT_PATROL)
 			return "On patrol"
@@ -136,7 +139,13 @@
 		if(BOT_SUMMON)
 			return "Responding to PDA"
 		if(BOT_MOVING)
-			return assigned.is_security_assignment() ? "Moving to security assignment" : "Escorting"
+			if(assigned.is_security_assignment())
+				return "Moving to security assignment"
+			if(assigned.program == "tourguide")
+				return "Guiding a tour"
+			if(assigned.program == "cheer_up" || assigned.program == "heckle")
+				return "Visiting a crewmember"
+			return "Escorting"
 		if(BOT_HUNT)
 			return "Responding to a threat"
 		if(BOT_ARREST)
@@ -161,6 +170,13 @@
 	if(action == "recall" && (allowed(user) || can_order(user, assigned.program)) && (on_pad(assigned) || connected()))
 		if(!assigned.recall("Recalled by [user]."))
 			to_chat(user, span_warning("The bot cannot return under its own power."))
+		return TRUE
+	if(action in list("break", "candy"))
+		if(!allowed(user) || !connected() || assigned.is_security_assignment())
+			return FALSE
+		var/started = action == "break" ? assigned.invite_to_break() : assigned.start_activity("candy")
+		if(!started)
+			to_chat(user, span_warning("[assigned] is unavailable for that event."))
 		return TRUE
 
 	if(!on_pad(assigned))
@@ -191,7 +207,7 @@
 			return ACCESS_HOS in user.get_access()
 		if("secure", "areaguard", "bodyguard")
 			return ACCESS_SECURITY in user.get_access()
-		if("standby", "patrol", "escort")
+		if("standby", "patrol", "escort", "tourguide", "cheer_up", "heckle")
 			return allowed(user)
 	return FALSE
 
@@ -201,7 +217,7 @@
 	var/mob/living/carbon/human/target
 	var/turf/post
 	switch(selection)
-		if("escort", "bodyguard")
+		if("escort", "bodyguard", "cheer_up", "heckle")
 			target = locateUID(target_uid)
 			if(!istype(target) || target.stat == DEAD || !isturf(target.loc) || !(target in view(3, src)))
 				to_chat(user, span_warning("Select a nearby crewmember."))

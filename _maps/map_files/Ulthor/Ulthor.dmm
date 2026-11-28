@@ -48396,6 +48396,15 @@
 	},
 /area/station/hallway/primary/fore)
 
+"aaD" = (
+/obj/structure/cable,
+/obj/machinery/guardbuddy_hug_console,
+/turf/simulated/floor/plasteel{
+	dir = 8;
+	icon_state = "neutralfull"
+	},
+/area/station/hallway/primary/fore)
+
 (1,1,1) = {"
 agy
 agy
@@ -90117,7 +90126,7 @@ dHV
 gnc
 gEh
 hFD
-hFD
+aaD
 pPW
 kCd
 hRw

@@ -17,6 +17,7 @@ interface DockData {
 	order_zone: string | null;
 	last_threat: string | null;
 	threat_age: number | null;
+	available_activity: boolean;
 	assigned: boolean;
 	docked: boolean;
 	connected: boolean;
@@ -39,6 +40,7 @@ interface DockData {
 const programs = [
 	{ key: 'standby', name: 'Standby' },
 	{ key: 'patrol', name: 'Patrol' },
+	{ key: 'tourguide', name: 'Give tour' },
 ];
 
 const assignments: Record<string, string> = {
@@ -49,6 +51,9 @@ const assignments: Record<string, string> = {
 	areaguard: 'Guard area',
 	bodyguard: 'Bodyguard',
 	purge: 'Purge',
+	cheer_up: 'Cheer up',
+	heckle: 'Heckle',
+	tourguide: 'Ulthor tour',
 };
 
 export const GuardbuddyDock = () => {
@@ -61,6 +66,7 @@ export const GuardbuddyDock = () => {
 		order_zone,
 		last_threat,
 		threat_age,
+		available_activity,
 		assigned,
 		docked,
 		connected,
@@ -205,16 +211,38 @@ export const GuardbuddyDock = () => {
 							</Button>
 						))}
 						{canConfigure && authorized && (
-							<Dropdown
-								options={candidates}
-								placeholder="Select a crewmember to escort"
-								onSelected={(target) =>
-									act('program', {
-										program: 'escort',
-										target,
-									})
-								}
-							/>
+							<>
+								<Dropdown
+									options={candidates}
+									placeholder="Select a crewmember to escort"
+									onSelected={(target) =>
+										act('program', {
+											program: 'escort',
+											target,
+										})
+									}
+								/>
+								<Dropdown
+									options={candidates}
+									placeholder="Select a crewmember to cheer up"
+									onSelected={(target) =>
+										act('program', {
+											program: 'cheer_up',
+											target,
+										})
+									}
+								/>
+								<Dropdown
+									options={candidates}
+									placeholder="Select a crewmember to heckle"
+									onSelected={(target) =>
+										act('program', {
+											program: 'heckle',
+											target,
+										})
+									}
+								/>
+							</>
 						)}
 						{canConfigure && security && (
 							<Section title="Security orders">
@@ -278,6 +306,16 @@ export const GuardbuddyDock = () => {
 						{blocked && (
 							<NoticeBox>The charging pad is occupied.</NoticeBox>
 						)}
+					</Section>
+				)}
+				{assigned && available_activity && powered && authorized && (
+					<Section title="Crew events">
+						<Button icon="mug-hot" onClick={() => act('break')}>
+							Send to bar
+						</Button>
+						<Button icon="candy-cane" onClick={() => act('candy')}>
+							Ask for candy
+						</Button>
 					</Section>
 				)}
 			</Window.Content>

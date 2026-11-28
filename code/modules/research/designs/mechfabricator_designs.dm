@@ -74,6 +74,22 @@
 	construction_time = 8 SECONDS
 	category = list(MECH_FAB_CATEGORY_CYBORG)
 
+/datum/design/robuddy_guide_chassis
+	id = "robuddy_guide_chassis"
+	build_type = MECHFAB
+	build_path = /obj/item/guardbuddy_chassis/guide
+	materials = list(MAT_METAL = 4000)
+	construction_time = 12 SECONDS
+	category = list(MECH_FAB_CATEGORY_CYBORG)
+
+/datum/design/guardbuddy_hug_token
+	id = "guardbuddy_hug_token"
+	build_type = MECHFAB
+	build_path = /obj/item/guardbuddy_hug_token
+	materials = list(MAT_METAL = 200)
+	construction_time = 2 SECONDS
+	category = list(MECH_FAB_CATEGORY_CYBORG_EQUIPMENT)
+
 /datum/design/guardbuddy_lamp
 	id = "guardbuddy_lamp"
 	build_type = MECHFAB

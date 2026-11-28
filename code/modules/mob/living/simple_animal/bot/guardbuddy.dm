@@ -159,12 +159,18 @@
 	if(chassis)
 		name = chassis.unit_name
 		bot_name = name
+		icon = chassis.icon
+		if(istype(chassis, /obj/item/guardbuddy_chassis/guide))
+			model = "PR-4"
+			bot_type = "Robuddy PR-4"
 		cell = chassis.cell
 		chassis.forceMove(src)
 		cell?.forceMove(src)
+	COOLDOWN_START(src, break_check, 15 MINUTES)
 	update_icon()
 
 /mob/living/simple_animal/bot/guardbuddy/Destroy()
+	clear_activity()
 	monitor_ward(null)
 	if(home_dock)
 		home_dock.unbind()
@@ -199,8 +205,19 @@
 /mob/living/simple_animal/bot/guardbuddy/update_overlays()
 	. = ..()
 	if(on)
-		. += mutable_appearance(icon, cell?.percent() <= 20 ? "face-battery" : "face-neutral")
+		var/face = "face-neutral"
+		if(cell?.percent() <= 20)
+			face = "face-battery"
+		else if(activity == "hug")
+			face = "face-love"
+		else if(activity == "candy" || program == "cheer_up" || program == "tourguide")
+			face = "face-happy"
+		else if(program == "heckle")
+			face = "face-smug"
+		. += mutable_appearance(icon, face)
 		. += mutable_appearance(icon, "lights-on")
+		if(costume)
+			. += mutable_appearance(icon, "costume-bedsheet-1")
 
 /mob/living/simple_animal/bot/guardbuddy/handle_automated_action()
 	if(on && (!cell || cell.charge < 1))
@@ -229,7 +246,17 @@
 				stop_mission("The charging pad is occupied.")
 		else
 			navigate_to(get_turf(home_dock), "Could not reach the home dock.")
+	else if(activity)
+		process_activity()
+	else if(program == "tourguide")
+		guide_tour()
+	else if(program == "cheer_up" || program == "heckle")
+		chat_assignment()
 	else if(program == "patrol")
+		if(COOLDOWN_FINISHED(src, break_check))
+			COOLDOWN_START(src, break_check, 15 MINUTES)
+			if(prob(35) && invite_to_break())
+				return TRUE
 		var/mob/living/threat = scan_threats()
 		if(threat)
 			record_threat(threat)
@@ -245,12 +272,14 @@
 	assignment_target = target ? WEAKREF(target) : null
 	guard_post = post
 	guard_area = post ? get_area(post) : null
+	tour_index = 1
+	tour_next_stop_at = 0
 	stop_mission("Ready for dispatch.")
 
 /mob/living/simple_animal/bot/guardbuddy/proc/dispatch()
 	if(!home_dock?.on_pad(src) || !home_dock.is_operational() || !cell || cell.percent() <= 20 || open)
 		return FALSE
-	if(program in list("escort", "bodyguard") && !get_escort_target())
+	if(is_follow_assignment() && !get_escort_target())
 		return FALSE
 	bot_reset()
 	if(!turn_on())
@@ -328,6 +357,7 @@
 	failed_routes = 0
 	incident_attacker = null
 	incident_until = 0
+	clear_activity()
 
 /mob/living/simple_animal/bot/guardbuddy/proc/patrol_beacons()
 	var/list/beacons = GLOB.navbeacons["[z]"]
@@ -361,7 +391,7 @@
 
 /mob/living/simple_animal/bot/guardbuddy/proc/navigate_to(turf/target, failure_reason, minimum_distance = 0)
 	if(!target || target.z != z)
-		stop_mission(failure_reason)
+		handle_route_failure(failure_reason)
 		return
 	if(navigation_pending)
 		return
@@ -373,7 +403,7 @@
 	else if(length(path) && bot_move(path[length(path)]))
 		return
 	if(++failed_routes > 3)
-		stop_mission(failure_reason)
+		handle_route_failure(failure_reason)
 		return
 	navigation_pending = TRUE
 	tries = 0
@@ -386,10 +416,16 @@
 	if(length(path))
 		bot_move(path[length(path)])
 
+/mob/living/simple_animal/bot/guardbuddy/proc/handle_route_failure(reason)
+	if(activity)
+		end_activity(reason)
+	else
+		stop_mission(reason)
+
 /mob/living/simple_animal/bot/guardbuddy/bot_step()
 	if(!on)
 		return FALSE
-	if(program == "escort" && mode == BOT_MOVING)
+	if(!activity && is_follow_assignment() && mode == BOT_MOVING)
 		var/mob/living/carbon/human/target = get_escort_target()
 		if(!target || Adjacent(target))
 			return FALSE
@@ -400,6 +436,8 @@
 		return "Returning to dock"
 	if(home_dock?.on_pad(src) && !on)
 		return "Docked"
+	if(on && activity)
+		return activity_label()
 	if(on && mode == BOT_MOVING && program == "escort")
 		return "Escorting"
 	return ..()
@@ -450,7 +488,7 @@
 /mob/living/simple_animal/bot/guardbuddy/proc/pda_call(turf/target, list/user_access, mob/user)
 	if(remote_disabled || emagged == 2 || !target || target.z != z || !cell || cell.percent() <= 20 || open || mode == BOT_GO_HOME || mode == BOT_RESPONDING || !turn_on())
 		return FALSE
-	if(loc == target)
+	if(Adjacent(target))
 		bot_reset()
 		return TRUE
 	var/datum/signal/command = new()
@@ -464,7 +502,7 @@
 		return
 	var/revision = ++navigation_revision
 	navigation_pending = TRUE
-	var/list/route = get_path_to(src, summon_target, max_distance = 150, access = access_card.GetAccess(), exclude = avoid, diagonal_handling = DIAGONAL_REMOVE_ALL)
+	var/list/route = get_path_to(src, summon_target, max_distance = 150, mintargetdist = 1, access = access_card.GetAccess(), exclude = avoid, diagonal_handling = DIAGONAL_REMOVE_ALL)
 	if(QDELETED(src) || revision != navigation_revision)
 		return
 	navigation_pending = FALSE
@@ -477,10 +515,10 @@
 /mob/living/simple_animal/bot/guardbuddy/bot_summon()
 	if(navigation_pending)
 		return
-	if(loc == summon_target)
+	if(Adjacent(summon_target))
 		bot_reset()
 		return
-	if(!bot_move(summon_target))
+	if(!length(path) || !bot_move(path[length(path)]))
 		if(++failed_routes > 3)
 			bot_reset()
 			stop_reason = "Could not reach the PDA caller."
@@ -550,6 +588,8 @@
 /mob/living/simple_animal/bot/guardbuddy/attackby(obj/item/part, mob/user, params)
 	if(user.a_intent == INTENT_HARM && part.force > 0)
 		observe_attack(src, user)
+	if(handle_social_item(part, user))
+		return ATTACK_CHAIN_BLOCKED_ALL
 	var/obj/item/guardbuddy_module/reagent/reagent_module = tool_module
 	if(user.a_intent != INTENT_HARM && istype(reagent_module) && istype(part, /obj/item/reagent_containers/cup/beaker))
 		if(home_dock?.on_pad(src) && can_service(user))
