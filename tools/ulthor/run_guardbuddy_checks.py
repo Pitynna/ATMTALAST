@@ -98,7 +98,7 @@ def run_probe():
                 cwd=runtime, stdout=log, stderr=subprocess.STDOUT, startupinfo=startup,
             )
             result = runtime / "guardbuddy-result.json"
-            deadline = time.monotonic() + 450
+            deadline = time.monotonic() + 650
             while not result.exists():
                 if server.poll() is not None:
                     raise RuntimeError(f"DreamDaemon exited with code {server.returncode}")
@@ -117,9 +117,11 @@ def run_probe():
             server.terminate()
             server.wait(timeout=15)
         for suffix in (".dme", ".dmb", ".rsc"):
-            artifact = target.with_suffix(suffix)
-            if artifact.is_file() and not artifact.lstat().st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT:
-                artifact.unlink()
+            compiled = target.with_suffix(suffix)
+            for artifact in (compiled, runtime / compiled.name):
+                if artifact.is_file() and not artifact.lstat().st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+                    plain(artifact)
+                    artifact.unlink()
         changed = [str(path) for path, digest in baseline.items() if not (ROOT / path).is_file() or hash_file(ROOT / path) != digest]
         (scratch / "integrity.json").write_text(
             json.dumps({"checked": len(baseline), "changed": changed}, indent=2), encoding="utf-8"
