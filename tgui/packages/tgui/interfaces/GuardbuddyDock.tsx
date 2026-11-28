@@ -214,6 +214,7 @@ export const GuardbuddyDock = () => {
 							<>
 								<Dropdown
 									options={candidates}
+									selected={null}
 									placeholder="Select a crewmember to escort"
 									onSelected={(target) =>
 										act('program', {
@@ -224,6 +225,7 @@ export const GuardbuddyDock = () => {
 								/>
 								<Dropdown
 									options={candidates}
+									selected={null}
 									placeholder="Select a crewmember to cheer up"
 									onSelected={(target) =>
 										act('program', {
@@ -234,6 +236,7 @@ export const GuardbuddyDock = () => {
 								/>
 								<Dropdown
 									options={candidates}
+									selected={null}
 									placeholder="Select a crewmember to heckle"
 									onSelected={(target) =>
 										act('program', {
@@ -255,6 +258,7 @@ export const GuardbuddyDock = () => {
 								</Button>
 								<Dropdown
 									options={candidates}
+									selected={null}
 									placeholder="Select a crewmember to protect"
 									onSelected={(target) =>
 										act('program', {
@@ -265,6 +269,7 @@ export const GuardbuddyDock = () => {
 								/>
 								<Dropdown
 									options={zones}
+									selected={null}
 									placeholder="Select an area to guard"
 									onSelected={(target) =>
 										act('program', {
@@ -276,6 +281,7 @@ export const GuardbuddyDock = () => {
 								{command && (
 									<Dropdown
 										options={zones}
+										selected={null}
 										placeholder="Select an area to purge"
 										onSelected={(target) =>
 											act('program', {

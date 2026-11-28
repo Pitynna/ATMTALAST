@@ -59,7 +59,7 @@ GLOBAL_DATUM_INIT(ulthor_guardbuddy_probe, /datum/ulthor_guardbuddy_probe, new)
 	materials.insert_amount(30000, MAT_METAL)
 	materials.insert_amount(5000, MAT_GLASS)
 	var/turf/output = get_step(fabricator, fabricator.dir)
-	for(var/id in list("guardbuddy_chassis", "guardbuddy_board", "borg_l_arm", "borg_r_arm", "guardbuddy_lamp", "guardbuddy_announcer"))
+	for(var/id in list("guardbuddy_chassis", "guardbuddy_board", "basic_cell", "borg_l_arm", "borg_r_arm", "guardbuddy_lamp", "guardbuddy_announcer"))
 		var/datum/design/design = fabricator.local_designs.known_designs[id]
 		if(!check("mechfab prints [id] with round-start research", design && fabricator.build_design(design)))
 			return
@@ -74,7 +74,7 @@ GLOBAL_DATUM_INIT(ulthor_guardbuddy_probe, /datum/ulthor_guardbuddy_probe, new)
 	var/obj/item/guardbuddy_board/board = locate() in output
 	var/obj/item/robot_parts/l_arm/left_arm = locate() in output
 	var/obj/item/robot_parts/r_arm/right_arm = locate() in output
-	var/obj/item/stock_parts/cell/cell = new(workbench)
+	var/obj/item/stock_parts/cell/cell = locate() in output
 	var/obj/item/crowbar/crowbar = new(workbench)
 	var/obj/item/screwdriver/screwdriver = new(workbench)
 	if(!check("board, standard cell and left arm fit in sequence", fit(board, frame, technician) && fit(cell, frame, technician) && fit(left_arm, frame, technician)))
@@ -255,11 +255,14 @@ GLOBAL_DATUM_INIT(ulthor_guardbuddy_probe, /datum/ulthor_guardbuddy_probe, new)
 	var/obj/item/guardbuddy_module/weapon/mount = new(get_turf(technician))
 	technician.put_in_hands(mount)
 	var/obj/item/gun/projectile/revolver/taurus/revolver = new(get_turf(technician))
+	var/factory_rounds = revolver.get_ammo(FALSE, FALSE)
+	check("stock Taurus comes with its cylinder and ammunition", revolver.magazine && factory_rounds > 0)
 	technician.put_in_hands(revolver)
 	mount.attackby(revolver, technician)
 	var/obj/item/guardbuddy_bulletbuddy/kit = new(get_turf(technician))
 	technician.put_in_hands(kit)
 	mount.attackby(kit, technician)
+	check("weapon adapter retains the fitted gun, its cylinder and the BulletBuddy kit", mount.weapon == revolver && mount.fabricator == kit && revolver.magazine && revolver.get_ammo(FALSE, FALSE) == factory_rounds)
 	bot.screwdriver_act(technician, screwdriver)
 	bot.attackby(mount, technician)
 	bot.screwdriver_act(technician, screwdriver)

@@ -251,7 +251,9 @@
 
 /obj/item/guardbuddy_module/weapon/proc/fabricate(mob/living/simple_animal/bot/guardbuddy/bot)
 	var/obj/item/gun/projectile/revolver/taurus/revolver = weapon
-	if(!fabricator || !istype(revolver) || !COOLDOWN_FINISHED(src, ammo_cycle) || !bot.cell || bot.cell.charge < 25 || revolver.get_ammo(FALSE, FALSE) >= revolver.magazine.max_ammo)
+	if(!fabricator || !istype(revolver) || QDELETED(revolver.magazine) || !COOLDOWN_FINISHED(src, ammo_cycle) || !bot.cell || bot.cell.charge < 25)
+		return FALSE
+	if(revolver.get_ammo(FALSE, FALSE) >= revolver.magazine.max_ammo)
 		return FALSE
 	var/obj/item/ammo_casing/c45colt/rubber/round = new(src)
 	if(!revolver.magazine.give_round(round, replace_spent = TRUE))
