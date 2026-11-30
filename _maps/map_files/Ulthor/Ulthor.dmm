@@ -48398,7 +48398,12 @@
 
 "aaD" = (
 /obj/structure/cable,
-/obj/machinery/guardbuddy_hug_console,
+/obj/machinery/guardbuddy_hug_console{
+	pixel_x = 32;
+	pixel_y = 30
+	},
+/obj/machinery/atmospherics/pipe/manifold4w/hidden/supply,
+/obj/machinery/atmospherics/pipe/manifold4w/hidden/scrubbers,
 /turf/simulated/floor/plasteel{
 	dir = 8;
 	icon_state = "neutralfull"
@@ -90126,7 +90131,7 @@ dHV
 gnc
 gEh
 hFD
-aaD
+hFD
 pPW
 kCd
 hRw
@@ -91153,7 +91158,7 @@ vVW
 vVW
 vVW
 gTp
-ebx
+aaD
 vBk
 qkr
 mhp

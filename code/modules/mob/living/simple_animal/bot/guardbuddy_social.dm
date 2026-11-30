@@ -31,9 +31,25 @@
 /obj/machinery/guardbuddy_hug_console/Initialize(mapload)
 	. = ..()
 	component_parts = list(new /obj/item/circuitboard/guardbuddy_hug_console(null), new /obj/item/stock_parts/capacitor(null))
+	if(mapload && (pixel_x || pixel_y) && find_and_mount_on_atom())
+		layer = WALL_OBJ_LAYER
+	update_icon(UPDATE_OVERLAYS)
+
+/obj/machinery/guardbuddy_hug_console/power_change(forced = FALSE)
+	. = ..()
+	if(.)
+		update_icon(UPDATE_OVERLAYS)
+
+/obj/machinery/guardbuddy_hug_console/update_overlays()
+	. = ..()
+	if(is_operational() && !panel_open)
+		. += "req_comp0"
+		. += emissive_appearance(icon, "req_comp0", src, alpha = alpha)
 
 /obj/machinery/guardbuddy_hug_console/screwdriver_act(mob/living/user, obj/item/tool)
-	return default_deconstruction_screwdriver(user, "req_comp_off", "req_comp_off", tool)
+	. = default_deconstruction_screwdriver(user, "req_comp_open", "req_comp_off", tool)
+	if(.)
+		update_icon(UPDATE_OVERLAYS)
 
 /obj/machinery/guardbuddy_hug_console/crowbar_act(mob/living/user, obj/item/tool)
 	return default_deconstruction_crowbar(user, tool)
