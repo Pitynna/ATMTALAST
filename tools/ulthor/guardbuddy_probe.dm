@@ -395,12 +395,12 @@ GLOBAL_DATUM_INIT(ulthor_guardbuddy_probe, /datum/ulthor_guardbuddy_probe, new)
 	var/obj/machinery/guardbuddy_hug_console/console = locate() in terminal_floor
 	var/datum/component/atom_mounted/mount = console?.GetComponent(/datum/component/atom_mounted)
 	check("the public Hug Token terminal is mounted to the R&D wall", mount?.hanging_support_atom == get_step(terminal_floor, NORTHEAST))
-	if(check("the wall terminal has station power and a lit display", console?.is_operational() && length(console.overlays)))
+	if(check("the wall terminal has station power and a lit display", console?.is_operational() && findtext(overlays2text(console.overlays), "-req_comp0-")))
 		var/area/public_hallway = get_area(terminal_floor)
 		var/equipment_power = public_hallway.power_equip
 		public_hallway.power_equip = FALSE
 		console.power_change()
-		check("the wall terminal screen goes dark when power is lost", !console.is_operational() && !length(console.overlays))
+		check("the wall terminal screen goes dark when power is lost", !console.is_operational() && !findtext(overlays2text(console.overlays), "-req_comp0-"))
 		public_hallway.power_equip = equipment_power
 		console.power_change()
 		bot.forceMove(locate(166, 169, bot.z))
