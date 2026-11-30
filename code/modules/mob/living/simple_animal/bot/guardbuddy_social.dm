@@ -12,6 +12,13 @@
 	item_state = "coin"
 	w_class = WEIGHT_CLASS_TINY
 
+/obj/item/circuitboard/guardbuddy_hug_console
+	board_name = "Guardbuddy Hug Console"
+	build_path = /obj/machinery/guardbuddy_hug_console
+	board_type = "machine"
+	greyscale_colors = CIRCUIT_COLOR_SCIENCE
+	req_components = list(/obj/item/stock_parts/capacitor = 1)
+
 /obj/machinery/guardbuddy_hug_console
 	name = "Guardbuddy hug console"
 	desc = "A public terminal that pages an available Guardbuddy when a Hug Token is inserted."
@@ -20,6 +27,16 @@
 	density = FALSE
 	anchored = TRUE
 	idle_power_usage = 5
+
+/obj/machinery/guardbuddy_hug_console/Initialize(mapload)
+	. = ..()
+	component_parts = list(new /obj/item/circuitboard/guardbuddy_hug_console(null), new /obj/item/stock_parts/capacitor(null))
+
+/obj/machinery/guardbuddy_hug_console/screwdriver_act(mob/living/user, obj/item/tool)
+	return default_deconstruction_screwdriver(user, "req_comp_off", "req_comp_off", tool)
+
+/obj/machinery/guardbuddy_hug_console/crowbar_act(mob/living/user, obj/item/tool)
+	return default_deconstruction_crowbar(user, tool)
 
 /obj/machinery/guardbuddy_hug_console/attackby(obj/item/item, mob/user, params)
 	if(!istype(item, /obj/item/guardbuddy_hug_token) || user.a_intent == INTENT_HARM)
@@ -135,9 +152,10 @@
 		return FALSE
 	var/turf/meeting_point = beacon_turf("U7")
 	var/turf/bar_stop = meeting_point
-	if(meeting_point && meeting_point.is_blocked_turf(source_atom = src))
+	var/list/ignore_bot = list(src)
+	if(meeting_point && meeting_point.is_blocked_turf(ignore_atoms = ignore_bot))
 		bar_stop = get_step(meeting_point, EAST)
-	if(!bar_stop || get_area(bar_stop) != get_area(meeting_point) || bar_stop.is_blocked_turf(source_atom = src))
+	if(!bar_stop || get_area(bar_stop) != get_area(meeting_point) || bar_stop.is_blocked_turf(ignore_atoms = ignore_bot))
 		stop_reason = "No free meeting point in the bar."
 		return FALSE
 	if(!start_activity("rumpus"))

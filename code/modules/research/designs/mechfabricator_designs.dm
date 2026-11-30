@@ -90,6 +90,14 @@
 	construction_time = 2 SECONDS
 	category = list(MECH_FAB_CATEGORY_CYBORG_EQUIPMENT)
 
+/datum/design/guardbuddy_hug_console
+	id = "guardbuddy_hug_console"
+	build_type = MECHFAB
+	build_path = /obj/item/circuitboard/guardbuddy_hug_console
+	materials = list(MAT_GLASS = 1000)
+	construction_time = 5 SECONDS
+	category = list(MECH_FAB_CATEGORY_CYBORG_EQUIPMENT)
+
 /datum/design/guardbuddy_lamp
 	id = "guardbuddy_lamp"
 	build_type = MECHFAB
